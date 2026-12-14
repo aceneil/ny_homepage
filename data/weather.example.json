@@ -1,0 +1,6 @@
+{
+  "city": "${WEATHER_CITY}",
+  "latitude": "${WEATHER_LAT}",
+  "longitude": "${WEATHER_LON}",
+  "timezone": "${WEATHER_TIMEZONE}"
+}

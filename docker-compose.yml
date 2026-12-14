@@ -1,0 +1,50 @@
+# Homepage 生产部署：项目名 nyhomepage
+# 持久化目录：~/Documents/docker-data/nyhomepage -> 容器内 /data
+# 其中 /data 存放 .env、docker.json、server.json、weather.json、keys/ 等全部私有配置
+name: nyhomepage
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    image: nyhomepage/backend:latest
+    container_name: nyhomepage-backend
+    restart: unless-stopped
+    environment:
+      HOMEPAGE_DATA_DIR: /data
+      HOMEPAGE_HOST: 0.0.0.0
+      HOMEPAGE_PORT: "1103"
+      RUST_LOG: homepage_backend=info,tower_http=info
+      TZ: ${TZ:-Asia/Shanghai}
+    extra_hosts:
+      # 允许容器通过 host.docker.internal 访问宿主机上的服务（如 enlia-server）
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ${HOME}/Documents/docker-data/nyhomepage:/data
+      # 只读挂载 Docker socket，用于采集各服务容器的 CPU / 内存占用
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    expose:
+      - "1103"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:1103/api/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    image: nyhomepage/frontend:latest
+    container_name: nyhomepage-frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+    ports:
+      # 绑定所有网卡，向局域网开放（http://<宿主机IP>:1103）
+      - "0.0.0.0:1103:80"

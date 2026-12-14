@@ -1,0 +1,26 @@
+/* src/styles/arco-override.css */
+
+/* 针对 SystemStatus 卡片内的 Tabs 进行特定覆写 */
+.system-status-card .arco-tabs-nav-tab {
+  background-color: transparent;
+}
+
+.system-status-card .arco-tabs-tab {
+  color: var(--status-card-subtext);
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  transition: all 0.3s ease;
+}
+
+.system-status-card .arco-tabs-tab:hover {
+  background-color: var(--status-tab-bg-hover);
+}
+
+.system-status-card .arco-tabs-tab-active {
+  color: var(--status-card-text);
+  background-color: var(--status-tab-bg-active);
+}
+
+.system-status-card .arco-tabs-nav::before {
+  display: none; /* 去掉底部的灰线 */
+}

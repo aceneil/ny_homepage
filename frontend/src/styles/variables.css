@@ -1,0 +1,159 @@
+/* src/styles/variables.css */
+:root {
+  /* ====== 页面栅格 ====== */
+  --page-max-width: 1680px;
+  --page-gutter: clamp(16px, 2.5vw, 40px);
+
+  /* ====== 字体 ====== */
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", "SFMono-Regular", "Cascadia Code", "Roboto Mono", Menlo, Consolas, monospace;
+
+  /* ====== 主体仪表盘（亮色） ====== */
+  --dash-panel: #ffffff;
+  --dash-panel-soft: #f7f9fc;
+  --dash-border: rgba(15, 23, 42, 0.08);
+  --dash-divider: rgba(15, 23, 42, 0.12);
+  --dash-row-divider: rgba(15, 23, 42, 0.06);
+  --dash-title: #5f6b7a;
+  --dash-text: #1d2129;
+  --dash-text-soft: #4e5969;
+  --dash-muted: #6b7280;
+  --dash-success: #16a34a;
+  --dash-danger: #dc2626;
+  --dash-accent: #2563eb;
+  --dash-warning: #d97706;
+  --dash-track: rgba(15, 23, 42, 0.08);
+  --dash-highlight: #dbe7fb;
+  --dash-highlight-text: #1d4ed8;
+  --dash-weather-glow: rgba(251, 191, 36, 0.18);
+  --dash-bar-1: #22c55e;
+  --dash-bar-2: #3b82f6;
+  --dash-bar-3: #f59e0b;
+  --dash-bar-muted: rgba(100, 148, 220, 0.28);
+  --dash-shadow: 0 6px 18px rgba(15, 23, 42, 0.05);
+
+  /* ====== 页首（亮色） ====== */
+  --header-height: 68px;
+  --header-bg: rgba(255, 255, 255, 0.82);
+  --header-border: rgba(15, 23, 42, 0.08);
+  --header-icon: #4e5969;
+  --header-value: #1d2129;
+  --header-label: #4e5969;
+  --header-progress-track: rgba(15, 23, 42, 0.1);
+  --header-progress-fill: #4e5969;
+  --header-control-bg: rgba(15, 23, 42, 0.04);
+  --header-control-bg-hover: rgba(15, 23, 42, 0.08);
+  --header-control-border: rgba(15, 23, 42, 0.1);
+  --header-control-border-hover: rgba(15, 23, 42, 0.18);
+
+  /* ====== 自适应布局变量 (1K/2K/4K) ====== */
+  /* 利用 clamp 让卡片宽度和字体随屏幕平滑缩放 */
+  --status-card-max-width:  100%;
+  --status-font-size-title: clamp(14px, 1vw, 16px);
+  --status-font-size-value: clamp(20px, 1.8vw, 28px);
+  --status-font-size-small: clamp(12px, 0.9vw, 14px);
+
+  /* ====== 日夜模式基础颜色 (白天模式) ====== */
+  --status-card-bg: rgba(255, 255, 255, 0.85); /* 白天：偏白的毛玻璃 */
+  --status-card-border: rgba(0, 0, 0, 0.08);
+  --status-card-text: #1d2129;
+  --status-card-subtext: #86909c;
+  
+  /* Tab 背景色 */
+  --status-tab-bg-hover: rgba(0, 0, 0, 0.04);
+  --status-tab-bg-active: rgba(0, 0, 0, 0.08);
+
+  /* 图标颜色反转：白天不需要反转 */
+  --icon-invert: 0; 
+
+  /* ====== 基础设计变量（亮色） ====== */
+  --bg-base: #f5f7fa;
+  --transition-fast: 0.2s ease;
+  /* --bg-page: #f7f8fa; */
+  --bg-surface: #ffffff;
+  --bg-surface-hover: #f5f6f8;
+  --border-color: rgba(0, 0, 0, 0.08);
+  --border-color-hover: rgba(0, 0, 0, 0.16);
+  --border-radius-md: 12px;
+  --spacing-lg: 20px;
+
+  --text-primary: #1d2129;
+  --text-secondary: #4e5969;
+  --text-muted: #7e8895;
+
+  --brand-color: #165dff;
+  --brand-color-light: rgba(22, 93, 255, 0.12);
+
+  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.08);
+
+  --font-size-base: 15px;
+  --font-size-xs: 12px;
+}
+
+/* ====== 日夜模式基础颜色 (暗黑模式) ====== */
+[arco-theme='dark'] {
+  /* ====== 页首（暗色） ====== */
+  --header-bg: rgba(18, 21, 26, 0.78);
+  --header-border: rgba(255, 255, 255, 0.07);
+  --header-icon: #d5d8dd;
+  --header-value: #c5c9cf;
+  --header-label: #b8bdc5;
+  --header-progress-track: #3c3e43;
+  --header-progress-fill: #929599;
+  --header-control-bg: rgba(255, 255, 255, 0.05);
+  --header-control-bg-hover: rgba(255, 255, 255, 0.1);
+  --header-control-border: rgba(255, 255, 255, 0.1);
+  --header-control-border-hover: rgba(255, 255, 255, 0.18);
+
+  --status-card-bg: rgba(30, 30, 30, 0.65); /* 暗黑：黑灰毛玻璃 */
+  --status-card-border: rgba(255, 255, 255, 0.1);
+  --status-card-text: #e5e6eb;
+  --status-card-subtext: #86909c;
+
+  --status-tab-bg-hover: rgba(255, 255, 255, 0.05);
+  --status-tab-bg-active: rgba(255, 255, 255, 0.12);
+
+  /* 图标颜色反转：如果是黑图标，在暗黑模式下变白 */
+  --icon-invert: 1;
+
+  /* ====== 主体仪表盘（暗色） ====== */
+  --dash-panel: #202730;
+  --dash-panel-soft: #1c232b;
+  --dash-border: rgba(255, 255, 255, 0.055);
+  --dash-divider: rgba(255, 255, 255, 0.09);
+  --dash-row-divider: rgba(255, 255, 255, 0.055);
+  --dash-title: #98a4b2;
+  --dash-text: #e6ebf1;
+  --dash-text-soft: #b3bcc8;
+  --dash-muted: #939dab;
+  --dash-success: #20be62;
+  --dash-danger: #e6534d;
+  --dash-accent: #6ea8ff;
+  --dash-warning: #f0a13a;
+  --dash-track: rgba(255, 255, 255, 0.08);
+  --dash-highlight: #33465e;
+  --dash-highlight-text: #e8f0ff;
+  --dash-weather-glow: rgba(251, 191, 36, 0.12);
+  --dash-bar-1: #34d399;
+  --dash-bar-2: #60a5fa;
+  --dash-bar-3: #fbbf24;
+  --dash-bar-muted: rgba(126, 160, 210, 0.28);
+  --dash-shadow: none;
+
+  /* ====== 基础设计变量（暗色） ====== */
+  --bg-base: #1b2129;
+  /* --bg-page: #141416; */
+  --bg-surface: #202730;
+  --bg-surface-hover: #28313c;
+  --border-color: rgba(255, 255, 255, 0.07);
+  --border-color-hover: rgba(255, 255, 255, 0.16);
+
+  --text-primary: #e6ebf1;
+  --text-secondary: #aab3bf;
+  --text-muted: #86909c;
+
+  --brand-color: #6ea8ff;
+  --brand-color-light: rgba(110, 168, 255, 0.16);
+
+  --shadow-md: 0 16px 40px rgba(0, 0, 0, 0.32);
+}

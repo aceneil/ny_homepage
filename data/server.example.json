@@ -1,0 +1,11 @@
+{
+  "servers": [],
+  "local_host": {
+    "id": "dashboard-host",
+    "name": "local",
+    "monitor": {
+      "type": "local_sysinfo",
+      "interval_sec": 2
+    }
+  }
+}

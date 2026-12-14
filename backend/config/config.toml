@@ -1,0 +1,30 @@
+[server]
+# 向局域网开放（http://<宿主机IP>:1103）；仅限本机访问可改为 127.0.0.1
+host = "0.0.0.0"
+port = 1103
+
+[paths]
+# 所有私有配置都在 data/ 下：
+# .env（密钥与隐私值）、docker.json、server.json、weather.json、keys/（SSH 私钥）
+# 相对路径以 backend/ 目录为基准解析
+data_dir = "../data"
+
+[host]
+# local_host 未配置 interval_sec 时的兜底采集间隔
+interval_sec = 2
+
+[weather]
+# 城市、经纬度、时区等隐私信息从 data/weather.json 读取
+# 每天本地 0 点后抓取一次；失败每 15 分钟重试，连续 23 小时失败后停止等待维护
+enabled = true
+
+[sse]
+heartbeat_sec = 15
+
+[probe]
+max_concurrency = 32
+
+[docker]
+# Docker Engine API（用于按 monitor.container 采集容器 CPU / 内存占用）
+# 可用环境变量 DOCKER_SOCKET 覆盖
+socket = "/var/run/docker.sock"

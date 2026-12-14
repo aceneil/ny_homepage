@@ -1,0 +1,90 @@
+/* src/styles/dashboard.css —— 主体仪表盘通用样式 */
+
+.dash-panel {
+  background: var(--dash-panel);
+  border: 1px solid var(--dash-border);
+  border-radius: 14px;
+  box-shadow: var(--dash-shadow);
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.dash-section {
+  min-width: 0;
+}
+
+.dash-section__header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 0 14px;
+}
+
+.dash-section__title {
+  margin: 0;
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.06em;
+  color: var(--dash-title);
+  white-space: nowrap;
+}
+
+.dash-section__line {
+  flex: 1 1 auto;
+  min-width: 16px;
+  height: 1px;
+  background: var(--dash-divider);
+}
+
+.dash-section__extra {
+  flex: none;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* 服务状态 / 书签共用的三列列表 */
+.status-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: clamp(14px, 1.8vw, 26px);
+}
+
+.status-grid > * {
+  border-bottom: 1px solid var(--dash-row-divider);
+}
+
+@media (max-width: 640px) {
+  .status-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 12px;
+  }
+}
+
+/* 无数据时的空状态（不使用任何占位数据） */
+.dash-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 104px;
+  padding: 20px;
+  border: 1px dashed var(--dash-border);
+  border-radius: 12px;
+  color: var(--dash-muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  text-align: center;
+}
