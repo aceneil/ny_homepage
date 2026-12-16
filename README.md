@@ -21,7 +21,7 @@
   - **Bookmarks**：HTTP / TCP 探活与延迟。
 - **右栏**：
   - **服务器监控**：支持 Beszel Agent、Prometheus node_exporter、SSH；卡片展示端点 `ip:port`、系统、运行时间、CPU / 内存 / 磁盘与温度。
-- **页脚**：预留区域。
+- **页脚**：取自 ffneil 的页脚组件，分割线下居中显示 Neil Stem Lab logo、`Powered by Neil Stem Lab` 与当前 build 版本戳，随视口等比缩放并粘附底部。
 
 ---
 
