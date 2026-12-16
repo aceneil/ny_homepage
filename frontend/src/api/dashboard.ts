@@ -37,6 +37,13 @@ export interface BackendServerStatus {
   checked_at?: string
 }
 
+export interface BackendDisk {
+  name: string
+  mount_point: string
+  total_bytes: number
+  free_bytes: number
+}
+
 export interface BackendLocalHost {
   id: string
   name: string
@@ -52,6 +59,7 @@ export interface BackendLocalHost {
   disk_used_bytes: number
   disk_total_bytes: number
   disk_percent: number
+  disks?: BackendDisk[]
   cpu_temperature_c?: number | null
   fan_rpm?: number | null
   swap_used_bytes?: number

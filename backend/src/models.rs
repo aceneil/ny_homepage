@@ -328,6 +328,17 @@ impl ServerStatus {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DiskStatus {
+    /// 设备名（如 `/dev/nvme0n1p2`）或容器根文件系统名（如 `overlay`）
+    pub name: String,
+    /// 挂载点（如 `/`、`/boot/efi`）
+    pub mount_point: String,
+    pub total_bytes: u64,
+    /// 可用空间（字节）
+    pub free_bytes: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct LocalHostStatus {
     pub id: String,
     pub name: String,
@@ -346,6 +357,9 @@ pub struct LocalHostStatus {
     pub disk_used_bytes: u64,
     pub disk_total_bytes: u64,
     pub disk_percent: f64,
+    /// 当前宿主机可见的全部磁盘（已过滤伪文件系统并去重）
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub disks: Vec<DiskStatus>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cpu_temperature_c: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -376,6 +390,7 @@ impl LocalHostStatus {
             disk_used_bytes: 0,
             disk_total_bytes: 0,
             disk_percent: 0.0,
+            disks: Vec::new(),
             cpu_temperature_c: None,
             fan_rpm: None,
             swap_used_bytes: 0,

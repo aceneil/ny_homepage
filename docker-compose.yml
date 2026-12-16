@@ -15,6 +15,8 @@ services:
       HOMEPAGE_DATA_DIR: /data
       HOMEPAGE_HOST: 0.0.0.0
       HOMEPAGE_PORT: "1103"
+      # 宿主机根目录挂载点，用于枚举宿主机全部分区 / 挂载点
+      HOMEPAGE_HOST_ROOT: /host
       RUST_LOG: homepage_backend=info,tower_http=info
       TZ: ${TZ:-Asia/Shanghai}
     extra_hosts:
@@ -22,6 +24,13 @@ services:
       - "host.docker.internal:host-gateway"
     volumes:
       - ${HOME}/Documents/docker-data/nyhomepage:/data
+      # 只读挂载宿主机根目录，用于读取所有磁盘分区（不写入宿主机文件）
+      - type: bind
+        source: /
+        target: /host
+        read_only: true
+        bind:
+          propagation: rslave
       # 只读挂载 Docker socket，用于采集各服务容器的 CPU / 内存占用
       - /var/run/docker.sock:/var/run/docker.sock:ro
     expose:

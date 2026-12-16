@@ -50,18 +50,45 @@ const headerResources = computed<HeaderResourceItem[]>(() => {
   const host = localHost.value
   const online = Boolean(host?.online)
   const cpu = online ? host!.cpu_percent : null
-  const memory = online ? host!.mem_percent : null
-  const disk = online ? host!.disk_percent : null
+  const memoryTotal = online ? host!.mem_total_bytes : 0
+  const diskTotal = online ? host!.disk_total_bytes : 0
   const memoryFree = online
-    ? Math.max(0, host!.mem_total_bytes - host!.mem_used_bytes)
+    ? Math.max(0, memoryTotal - host!.mem_used_bytes)
     : null
   const diskFree = online
-    ? Math.max(0, host!.disk_total_bytes - host!.disk_used_bytes)
+    ? Math.max(0, diskTotal - host!.disk_used_bytes)
     : null
+  // 进度条按占用比例填充（内存 / 磁盘第一行仍展示空闲量）
+  const memoryUsedPercent = online && memoryTotal > 0 && memoryFree != null
+    ? ((memoryTotal - memoryFree) / memoryTotal) * 100
+    : 0
+  const diskUsedPercent = online && diskTotal > 0 && diskFree != null
+    ? ((diskTotal - diskFree) / diskTotal) * 100
+    : 0
 
+  const memoryUsed = online ? host!.mem_used_bytes : 0
   const swapUsed = online ? host!.swap_used_bytes ?? 0 : 0
   const swapTotal = online ? host!.swap_total_bytes ?? 0 : 0
   const hasSwap = swapTotal > 0
+
+  const diskTooltip = online
+    ? (host!.disks?.length
+        ? host!.disks.map((disk, index) => {
+            const usedBytes = Math.max(0, disk.total_bytes - disk.free_bytes)
+            return {
+              label: `Disk${index + 1}`,
+              value: `${formatBytes(usedBytes)} / ${formatBytes(disk.total_bytes)}`,
+            }
+          })
+        : diskTotal > 0
+          ? [
+              {
+                label: 'Disk1',
+                value: `${formatBytes(Math.max(0, diskTotal - (diskFree ?? 0)))} / ${formatBytes(diskTotal)}`,
+              },
+            ]
+          : undefined)
+    : undefined
 
   return [
     {
@@ -94,11 +121,15 @@ const headerResources = computed<HeaderResourceItem[]>(() => {
       name: '内存',
       value: online ? formatBytes(memoryFree) : '--',
       label: online ? '空闲' : '内存',
-      percent: memory ?? 0,
+      percent: memoryUsedPercent,
       tooltip: online
         ? [
             {
-              label: 'Swap 占用',
+              label: 'Memory 内存',
+              value: `${formatMb(memoryUsed)} / ${formatMb(memoryTotal)}`,
+            },
+            {
+              label: 'Swap 虚拟内存',
               value: hasSwap
                 ? `${formatMb(swapUsed)} / ${formatMb(swapTotal)}`
                 : '未启用',
@@ -111,7 +142,8 @@ const headerResources = computed<HeaderResourceItem[]>(() => {
       name: '磁盘',
       value: online ? formatBytes(diskFree) : '--',
       label: online ? '空闲' : '磁盘',
-      percent: disk ?? 0,
+      percent: diskUsedPercent,
+      tooltip: diskTooltip,
     },
   ]
 })

@@ -21,6 +21,13 @@ const clampedPercent = computed(() => {
 })
 
 const roundedPercent = computed(() => Math.round(clampedPercent.value))
+
+// 进度条按占用率分档：<60% 绿色，60%–90% 黄色，>=90% 红色
+const level = computed<'normal' | 'warning' | 'danger'>(() => {
+  if (clampedPercent.value >= 90) return 'danger'
+  if (clampedPercent.value >= 60) return 'warning'
+  return 'normal'
+})
 </script>
 
 <template>
@@ -59,7 +66,11 @@ const roundedPercent = computed(() => Math.round(clampedPercent.value))
             :aria-valuenow="roundedPercent"
             :aria-valuetext="`${roundedPercent}%`"
           >
-            <div class="header-stat__fill" :style="{ width: `${clampedPercent}%` }" />
+            <div
+              class="header-stat__fill"
+              :class="`header-stat__fill--${level}`"
+              :style="{ width: `${clampedPercent}%` }"
+            />
           </div>
         </div>
       </div>
@@ -176,6 +187,18 @@ const roundedPercent = computed(() => Math.round(clampedPercent.value))
   border-radius: inherit;
   background: var(--header-progress-fill);
   transition: width 0.4s ease, background-color var(--transition-fast);
+}
+
+.header-stat__fill--normal {
+  background: var(--dash-success);
+}
+
+.header-stat__fill--warning {
+  background: var(--dash-warning);
+}
+
+.header-stat__fill--danger {
+  background: var(--dash-danger);
 }
 
 /* 中等宽度：收紧间距，保证三项资源与右侧按钮能排在同一行 */

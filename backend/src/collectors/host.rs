@@ -1,14 +1,11 @@
-use std::{
-    path::Path,
-    time::{Duration, Instant},
-};
+use std::time::{Duration, Instant};
 
 use chrono::Utc;
 use sysinfo::{Disks, Networks, System};
 
 use crate::{
     config::HostSettings,
-    models::{LocalHostConfig, LocalHostStatus},
+    models::{DiskStatus, LocalHostConfig, LocalHostStatus},
     state::AppState,
 };
 
@@ -26,6 +23,11 @@ pub async fn run(state: AppState, local: LocalHostConfig, fallback: HostSettings
     system.refresh_cpu_usage();
     tokio::time::sleep(Duration::from_millis(200)).await;
 
+    let host_root = std::env::var("HOMEPAGE_HOST_ROOT")
+        .ok()
+        .map(|value| value.trim().trim_end_matches('/').to_string())
+        .filter(|value| !value.is_empty())
+        .unwrap_or_default();
     let mut disks = Disks::new_with_refreshed_list();
     let mut networks = Networks::new_with_refreshed_list();
     let mut last_net_at = Instant::now();
@@ -45,7 +47,8 @@ pub async fn run(state: AppState, local: LocalHostConfig, fallback: HostSettings
         last_tx = tx;
         last_net_at = Instant::now();
 
-        let (disk_used, disk_total) = disk_usage(&disks);
+        let disk_list = disk_statuses(&disks, &host_root);
+        let (disk_used, disk_total) = disk_usage(&disk_list);
         let (swap_used, swap_total) = swap_usage();
         let mem_total = system.total_memory();
         let mem_used = system.used_memory();
@@ -66,6 +69,7 @@ pub async fn run(state: AppState, local: LocalHostConfig, fallback: HostSettings
             disk_used_bytes: disk_used,
             disk_total_bytes: disk_total,
             disk_percent: percent(disk_used, disk_total),
+            disks: disk_list,
             cpu_temperature_c: cpu_temperature(),
             fan_rpm: fan_speed_rpm(),
             swap_used_bytes: swap_used,
@@ -81,18 +85,130 @@ pub async fn run(state: AppState, local: LocalHostConfig, fallback: HostSettings
     }
 }
 
-fn disk_usage(disks: &Disks) -> (u64, u64) {
-    let list = disks.list();
-    let disk = list
-        .iter()
-        .find(|disk| disk.mount_point() == Path::new("/"))
-        .or_else(|| list.first());
-    match disk {
-        Some(disk) => {
-            let total = disk.total_space();
-            let available = disk.available_space();
-            (total.saturating_sub(available), total)
+/// 收集宿主机可见的所有磁盘（过滤虚拟文件系统、容器 bind mount 重复项）。
+fn disk_statuses(disks: &Disks, host_root: &str) -> Vec<DiskStatus> {
+    let mut entries: Vec<DiskStatus> = Vec::new();
+    for disk in disks.list() {
+        let raw_mount = disk.mount_point().to_string_lossy();
+        let mount_point = normalize_mount_point(&raw_mount, host_root);
+        let file_system = disk.file_system().to_string_lossy().to_ascii_lowercase();
+        let total_bytes = disk.total_space();
+        if total_bytes == 0 || is_ignored_disk(&file_system, &mount_point) {
+            continue;
         }
+        let free_bytes = disk.available_space().min(total_bytes);
+        entries.push(DiskStatus {
+            name: disk.name().to_string_lossy().to_string(),
+            mount_point,
+            total_bytes,
+            free_bytes,
+        });
+    }
+
+    // 根分区优先，其余按挂载点排序，保证 Disk1 / Disk2 顺序稳定
+    entries.sort_by(|a, b| {
+        let rank = |disk: &DiskStatus| u8::from(disk.mount_point != "/");
+        rank(a)
+            .cmp(&rank(b))
+            .then_with(|| a.mount_point.cmp(&b.mount_point))
+    });
+
+    // 去重：同一挂载点、同一设备或容量/空闲完全一致的条目
+    // （容器内 `/` overlay 与 `/data`、`/host` bind mount 可能指向同一宿主机分区）
+    let mut unique: Vec<DiskStatus> = Vec::with_capacity(entries.len());
+    for entry in entries {
+        let duplicated = unique.iter().any(|seen| {
+            seen.mount_point == entry.mount_point
+                || (!seen.name.is_empty() && seen.name == entry.name)
+                || (seen.total_bytes == entry.total_bytes && seen.free_bytes == entry.free_bytes)
+        });
+        if !duplicated {
+            unique.push(entry);
+        }
+    }
+    unique
+}
+
+/// 容器内通过 `/host` 只读挂载宿主机根目录，展示时还原为宿主机真实挂载点。
+fn normalize_mount_point(raw_mount: &str, host_root: &str) -> String {
+    if host_root.is_empty() {
+        return raw_mount.to_string();
+    }
+    if raw_mount == host_root {
+        return "/".to_string();
+    }
+    match raw_mount.strip_prefix(host_root) {
+        Some(rest) if rest.starts_with('/') => rest.to_string(),
+        _ => raw_mount.to_string(),
+    }
+}
+
+fn is_ignored_disk(file_system: &str, mount_point: &str) -> bool {
+    // 容器内根分区通常是 overlay，需要保留；其它 overlay / 虚拟文件系统不展示。
+    if mount_point == "/" && file_system.starts_with("overlay") {
+        return false;
+    }
+    if file_system.starts_with("overlay")
+        || file_system.starts_with("fuse.")
+        || matches!(
+            file_system,
+            "squashfs"
+                | "tmpfs"
+                | "devtmpfs"
+                | "proc"
+                | "sysfs"
+                | "devpts"
+                | "cgroup"
+                | "cgroup2"
+                | "mqueue"
+                | "hugetlbfs"
+                | "securityfs"
+                | "pstore"
+                | "autofs"
+                | "tracefs"
+                | "debugfs"
+                | "configfs"
+                | "fusectl"
+                | "bpf"
+                | "efivarfs"
+                | "nsfs"
+                | "ramfs"
+                | "rpc_pipefs"
+                | "binfmt_misc"
+                | "nfsd"
+                | "binder"
+                | "selinuxfs"
+        )
+    {
+        return true;
+    }
+    let mount_point = mount_point.trim();
+    mounted_under(mount_point, "/proc")
+        || mounted_under(mount_point, "/sys")
+        || mounted_under(mount_point, "/dev")
+        || mounted_under(mount_point, "/run")
+        || mounted_under(mount_point, "/snap")
+        || mounted_under(mount_point, "/var/lib/docker")
+        || mounted_under(mount_point, "/var/lib/containerd")
+}
+
+fn mounted_under(mount_point: &str, prefix: &str) -> bool {
+    mount_point == prefix
+        || mount_point
+            .strip_prefix(prefix)
+            .is_some_and(|rest| rest.starts_with('/'))
+}
+
+fn disk_usage(disks: &[DiskStatus]) -> (u64, u64) {
+    let disk = disks
+        .iter()
+        .find(|disk| disk.mount_point == "/")
+        .or_else(|| disks.first());
+    match disk {
+        Some(disk) => (
+            disk.total_bytes.saturating_sub(disk.free_bytes),
+            disk.total_bytes,
+        ),
         None => (0, 0),
     }
 }
@@ -275,4 +391,55 @@ fn percent(used: u64, total: u64) -> f64 {
 
 fn round2(value: f64) -> f64 {
     (value * 100.0).round() / 100.0
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn normalizes_host_root_mounts() {
+        assert_eq!(normalize_mount_point("/host", "/host"), "/");
+        assert_eq!(normalize_mount_point("/host/boot/efi", "/host"), "/boot/efi");
+        assert_eq!(normalize_mount_point("/boot/efi", "/host"), "/boot/efi");
+        assert_eq!(normalize_mount_point("/boot/efi", ""), "/boot/efi");
+    }
+
+    #[test]
+    fn ignores_virtual_and_duplicate_mounts() {
+        assert!(!is_ignored_disk("overlay", "/"));
+        assert!(!is_ignored_disk("ext4", "/boot/efi"));
+        assert!(is_ignored_disk("overlay", "/var/lib/docker/rootfs"));
+        assert!(is_ignored_disk("tmpfs", "/run"));
+        assert!(is_ignored_disk("ext4", "/proc"));
+        assert!(is_ignored_disk("ext4", "/snap/core"));
+    }
+
+    #[test]
+    fn prefers_root_disk_for_summary() {
+        let disks = vec![
+            DiskStatus {
+                name: "/dev/sdb1".to_string(),
+                mount_point: "/data".to_string(),
+                total_bytes: 100,
+                free_bytes: 40,
+            },
+            DiskStatus {
+                name: "/dev/sda1".to_string(),
+                mount_point: "/".to_string(),
+                total_bytes: 200,
+                free_bytes: 50,
+            },
+        ];
+        assert_eq!(disk_usage(&disks), (150, 200));
+        assert_eq!(
+            disk_usage(&[DiskStatus {
+                name: "/dev/sdb1".to_string(),
+                mount_point: "/data".to_string(),
+                total_bytes: 100,
+                free_bytes: 40,
+            }]),
+            (60, 100)
+        );
+    }
 }
